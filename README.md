@@ -1,14 +1,7 @@
-# repo.md
+# yomitoku-fastapi-server
 
 ```
-curl https://cdn.jsdelivr.net/gh/thr3a/fastapi-template@repo2txt/repo.md
+curl -XPOST -F "file=@capture.png" "http://localhost:3200/analyze?format=json" | jq .
 ```
 
-```
-APIの可読性と保守性を向上させることを目指します。
-app/routers/items.pyで以下のサンプルコードを参考に
-OpenAPI (Swagger UI) で表示されるための詳細な日本語のドキュメンテーションを追加してください。
-
-サンプルコード
-@/memo.md
-```
+fastapiで実装した[日本語に特化した AI 文章画像解析エンジンYomiToku](https://github.com/kotaro-kinoshita/yomitoku)のAPIサーバー
