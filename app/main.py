@@ -138,14 +138,52 @@ async def root() -> RootResponse:
 @app.get(
     "/health",
     summary="ヘルスチェック",
-    description="アプリケーションが稼働中かを確認します。監視の疎通確認にも利用できます。",
+    description=(
+        "実ファイル `test.png` を用いて OCR が期待どおり動作するかを確認します。\n\n"
+        "results.figures[0].paragraphs[0].contents に『こんにちは』が含まれていれば ok、"
+        "そうでなければ ng を返します。"
+    ),
     tags=["情報"],
     response_model=HealthResponse,
     response_description="サーバーの状態",
 )
 async def health() -> HealthResponse:
-    """ヘルスチェック用エンドポイント。"""
-    return HealthResponse(status="ok")
+    """OCR の実動作を伴うヘルスチェックを行います。
+
+    手順:
+    - リポジトリ直下の `test.png` を読み込む
+    - `yomitoku.DocumentAnalyzer` で OCR/解析を実行
+    - 構造化結果の `results.figures[0].paragraphs[0].contents` に `"こんにちは"` を含むか判定
+
+    Returns:
+        HealthResponse: ステータスのみを含む JSON (`ok` or `ng`)
+    """
+    try:
+        # `app/` の1つ上がリポジトリルート
+        test_image_path = Path(__file__).resolve().parents[1] / "test.png"
+        if not test_image_path.exists():
+            logger.error("ヘルスチェック用の test.png が見つかりません: %s", test_image_path)
+            return HealthResponse(status="ng")
+
+        img = cv2.imread(str(test_image_path), cv2.IMREAD_COLOR)
+        if img is None:
+            logger.error("test.png の読み込みに失敗しました: %s", test_image_path)
+            return HealthResponse(status="ng")
+
+        # 非同期 API に合わせて run() を await する
+        analyzer.img = img
+        results, _, _ = await analyzer.run(img)
+
+        # results.figures[0].paragraphs[0].contents の文字列を抽出
+        if results.figures and results.figures[0].paragraphs:
+            text: str = results.figures[0].paragraphs[0].contents
+        if text == "こんにちは":
+            return HealthResponse(status="ok")
+        logger.info("OCRの結果に期待文字が含まれませんでした: %s", text)
+        return HealthResponse(status="ng")
+    except Exception as exc:
+        logger.exception("/health の OCR 実行で例外が発生しました: %s", exc)
+        return HealthResponse(status="ng")
 
 
 @app.on_event("startup")
@@ -265,7 +303,7 @@ async def analyze_document(
             # 非同期ルートでは run() を直接 await する。
             # ライブラリ内部の aggregate() は self.img を参照するため、
             # 非同期実行時も事前に設定しておく。
-            analyzer.img = img  # type: ignore[attr-defined]
+            analyzer.img = img
             results, _, _ = await analyzer.run(img)
             all_results.append(results)
 
