@@ -138,11 +138,7 @@ async def root() -> RootResponse:
 @app.get(
     "/health",
     summary="ヘルスチェック",
-    description=(
-        "実ファイル `test.png` を用いて OCR が期待どおり動作するかを確認します。\n\n"
-        "results.figures[0].paragraphs[0].contents に『こんにちは』が含まれていれば ok、"
-        "そうでなければ ng を返します。"
-    ),
+    description=("実ファイル `test.png` を用いて OCR が期待どおり動作するかを確認します。\n\nresults.figures[0].paragraphs[0].contents に『こんにちは』が含まれていれば ok、そうでなければ ng を返します。"),
     tags=["情報"],
     response_model=HealthResponse,
     response_description="サーバーの状態",
