@@ -1,9 +1,7 @@
 """yomitoku を HTTP 経由で提供する FastAPI アプリ。
 
-このモジュールは画像/PDF を受け取り OCR/レイアウト解析を行う `/analyze`
-エンドポイントを提供します。出力形式は `json` / `markdown` / `vertical` /
-`horizontal` に対応しています。実装はリポジトリ内の `example.py` を参考に、
-プロジェクトの Ruff ルールに準拠しています。
+このモジュールは画像/PDF を受け取り OCR/レイアウト解析を行う `/analyze`エンドポイントを提供します。
+出力形式は `json` / `markdown` / `vertical` / `horizontal` に対応しています。
 """
 
 from __future__ import annotations
@@ -20,6 +18,7 @@ import numpy as np
 import torch
 from fastapi import FastAPI, File, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 from yomitoku import DocumentAnalyzer
 from yomitoku.data.functions import load_pdf
@@ -145,6 +144,112 @@ class ErrorResponse(BaseModel):
 async def root() -> RootResponse:
     """API のルートエンドポイント。"""
     return RootResponse(message="ようこそ Yomitoku API へ")
+
+
+@app.get(
+    "/ui",
+    summary="動作確認UI",
+    description="画像をアップロードして解析結果のJSONをその場で確認できるシンプルなHTMLページです。",
+    tags=["情報"],
+    response_class=HTMLResponse,
+    include_in_schema=False,
+)
+async def ui() -> HTMLResponse:
+    """画像アップロード→JSON確認用のシンプルなUIページを返します。"""
+    html = """<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Yomitoku 動作確認</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: sans-serif; background: #f5f5f5; padding: 24px; color: #333; }
+    h1 { font-size: 1.4rem; margin-bottom: 20px; }
+    .card { background: #fff; border-radius: 8px; padding: 20px; box-shadow: 0 1px 4px rgba(0,0,0,.1); margin-bottom: 20px; }
+    label { display: block; font-weight: bold; margin-bottom: 6px; font-size: .9rem; }
+    select, input[type=file] { width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px; font-size: .9rem; margin-bottom: 12px; }
+    #preview { max-width: 100%; max-height: 300px; display: none; border-radius: 4px; margin-bottom: 12px; border: 1px solid #ddd; }
+    button { background: #3b82f6; color: #fff; border: none; padding: 10px 24px; border-radius: 4px; font-size: .95rem; cursor: pointer; }
+    button:disabled { background: #93c5fd; cursor: not-allowed; }
+    #status { font-size: .85rem; color: #666; margin-top: 10px; }
+    #result { display: none; }
+    #result h2 { font-size: 1rem; margin-bottom: 8px; }
+    pre { background: #1e1e1e; color: #d4d4d4; padding: 16px; border-radius: 6px; overflow: auto; font-size: .8rem; max-height: 60vh; white-space: pre-wrap; word-break: break-all; }
+  </style>
+</head>
+<body>
+  <h1>Yomitoku 動作確認ページ</h1>
+  <div class="card">
+    <label>画像ファイルを選択</label>
+    <input type="file" id="fileInput" accept="image/*,.pdf">
+    <img id="preview" alt="プレビュー">
+
+    <label>出力フォーマット</label>
+    <select id="format">
+      <option value="json">json（構造化 JSON）</option>
+      <option value="markdown">markdown</option>
+      <option value="vertical">vertical（縦書き）</option>
+      <option value="horizontal">horizontal（横書き）</option>
+    </select>
+
+    <button id="analyzeBtn" disabled>解析する</button>
+    <div id="status"></div>
+  </div>
+
+  <div class="card" id="result">
+    <h2>解析結果</h2>
+    <pre id="output"></pre>
+  </div>
+
+  <script>
+    const fileInput = document.getElementById('fileInput');
+    const preview = document.getElementById('preview');
+    const analyzeBtn = document.getElementById('analyzeBtn');
+    const status = document.getElementById('status');
+    const resultDiv = document.getElementById('result');
+    const output = document.getElementById('output');
+
+    fileInput.addEventListener('change', () => {
+      const file = fileInput.files[0];
+      if (!file) { analyzeBtn.disabled = true; return; }
+      analyzeBtn.disabled = false;
+      if (file.type.startsWith('image/')) {
+        preview.src = URL.createObjectURL(file);
+        preview.style.display = 'block';
+      } else {
+        preview.style.display = 'none';
+      }
+    });
+
+    analyzeBtn.addEventListener('click', async () => {
+      const file = fileInput.files[0];
+      if (!file) return;
+      const fmt = document.getElementById('format').value;
+
+      analyzeBtn.disabled = true;
+      status.textContent = '解析中... しばらくお待ちください';
+      resultDiv.style.display = 'none';
+
+      const form = new FormData();
+      form.append('file', file);
+
+      try {
+        const res = await fetch(`/analyze?format=${fmt}`, { method: 'POST', body: form });
+        const data = await res.json();
+        output.textContent = JSON.stringify(data, null, 2);
+        resultDiv.style.display = 'block';
+        status.textContent = res.ok ? '解析完了' : `エラー (HTTP ${res.status})`;
+      } catch (e) {
+        status.textContent = 'リクエストに失敗しました: ' + e.message;
+      } finally {
+        analyzeBtn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>"""
+    return HTMLResponse(content=html)
 
 
 @app.get(

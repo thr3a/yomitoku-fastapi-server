@@ -10,7 +10,7 @@ services:
     ports:
       - "3200:3000"
     volumes:
-      # - .:/workspace
+      # - .:/app
       - ~/.cache:/root/.cache
     deploy:
       resources:
