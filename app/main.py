@@ -251,7 +251,7 @@ async def ui() -> HTMLResponse:
 @app.get(
     "/health",
     summary="ヘルスチェック",
-    description=("実ファイル `test.png` を用いて OCR が期待どおり動作するかを確認します。\n\n`results.figures[0].paragraphs[0].contents` に `'こんにちは'` が含まれていれば `ok`、そうでなければ `ng` を返します。"),
+    description=("実ファイル `test.png` を用いて OCR が期待どおり動作するかを確認します。\n\nOCR で認識した単語 (`results.words`) に `'こんにちは'` が含まれていれば `ok`、そうでなければ `ng` を返します。"),
     tags=["情報"],
     response_model=HealthResponse,
     response_description="サーバーの状態",
@@ -262,7 +262,7 @@ async def health() -> HealthResponse:
     手順:
     - リポジトリ直下の `test.png` を読み込む
     - `yomitoku.DocumentAnalyzer` で OCR/解析を実行
-    - 構造化結果の `results.figures[0].paragraphs[0].contents` が `"こんにちは"` か判定
+    - OCR の単語認識結果 (`results.words`) を連結し、`"こんにちは"` を含むか判定
 
     Returns:
         HealthResponse: ステータスのみを含む JSON (`ok` or `ng`)
@@ -282,12 +282,10 @@ async def health() -> HealthResponse:
         analyzer.img = img
         results, _, _ = await analyzer.run(img)
 
-        # results.figures[0].paragraphs[0].contents の文字列を抽出
-        text: str | None = None
-        if results.figures and results.figures[0].paragraphs:
-            text = results.figures[0].paragraphs[0].contents
+        # レイアウト判定 (段落/図) はモデル更新で変わりうるため、OCR の単語認識結果を連結して判定する
+        text = "".join(w.content for w in results.words)
 
-        if text == "こんにちは":
+        if "こんにちは" in text:
             return HealthResponse(status="ok")
 
         logger.info("OCR の結果に期待文字が含まれませんでした: %s", text)

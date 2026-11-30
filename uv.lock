@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.13"
 
 [[package]]
@@ -1490,7 +1490,7 @@ wheels = [
 
 [[package]]
 name = "yomitoku"
-version = "0.12.0"
+version = "0.16.3"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "huggingface-hub" },
@@ -1511,7 +1511,7 @@ dependencies = [
     { name = "torch" },
     { name = "torchvision" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/26/c8/4c2335c9c6c020b233ca8883a05abf8342e5164b2fe4df68cff092ad6146/yomitoku-0.12.0.tar.gz", hash = "sha256:47bac45f7fff4e3196f2cdc4b4c68b05b68a12fdc2eea001292d48b3371035f2", size = 65887419, upload-time = "2026-03-04T03:11:58.182Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/87/43/a2db295fff87be46442e0fc7f00e73468b23da4ac8a5e0145929f30b0c46/yomitoku-0.16.3.tar.gz", hash = "sha256:33267d1806b52e9cc952cde127bd9fa1c9ee66d846cbed6ba718c6201880d926", size = 76133562, upload-time = "2026-11-19T07:37:54.744Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/1a/1a/fcf08b5654222e95de5a3d8b6b8673bf93e16aea583ac6be56d19d4964ac/yomitoku-0.12.0-py3-none-any.whl", hash = "sha256:75458d65bd63829bb5fc502f579c591a9b355e520803f2b7bd268350940587a9", size = 8153149, upload-time = "2026-03-04T03:12:03.265Z" },
+    { url = "https://files.pythonhosted.org/packages/a1/38/47e35b753c40abfdbae54d457fe1fb638b983f808606048928aeab361630/yomitoku-0.16.3-py3-none-any.whl", hash = "sha256:70e79fe86ab833566f685cc8733b6c1273911759d06c98dde1dfcc1c802aa918", size = 8246465, upload-time = "2026-11-19T07:37:50.665Z" },
 ]
