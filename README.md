@@ -1,5 +1,15 @@
 # yomitoku-fastapi-server
 
+fastapiで実装した[日本語に特化した AI 文章画像解析エンジンYomiToku](https://github.com/kotaro-kinoshita/yomitoku)のAPIサーバー
+
+MacOSで起動する場合
+
+```
+uv run uvicorn app.main:app --host 127.0.0.1 --port 3200
+```
+
+コマンド例
+
 ```
 ❯ curl -s -X POST "http://localhost:3200/analyze" -F "file=@test.png" | jq .
 {
@@ -64,5 +74,3 @@
   ]
 }
 ```
-
-fastapiで実装した[日本語に特化した AI 文章画像解析エンジンYomiToku](https://github.com/kotaro-kinoshita/yomitoku)のAPIサーバー
