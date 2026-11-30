@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import logging
+import os
 import tempfile
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
@@ -40,36 +41,31 @@ tags_metadata = [
 ]
 
 
-# モジュール読み込み時にDocumentAnalyzerを1度だけ初期化
-if not torch.cuda.is_available():
-    raise SystemExit("CUDA が利用できません。GPU 環境を用意してください。")
+def select_device() -> str:
+    """推論に使うデバイスを決定します。
 
-analyzer = DocumentAnalyzer(
-    configs={
-        "ocr": {
-            "text_detector": {
-                "device": "cuda",
-                "visualize": False,
-            },
-            "text_recognizer": {
-                "device": "cuda",
-                "visualize": False,
-            },
-        },
-        "layout_analyzer": {
-            "layout_parser": {
-                "device": "cuda",
-                "visualize": False,
-            },
-            "table_structure_recognizer": {
-                "device": "cuda",
-                "visualize": False,
-            },
-        },
-    },
-    device="cuda",
-    visualize=False,
-)
+    環境変数 `YOMITOKU_DEVICE` (`cuda` / `mps` / `cpu`) が指定されていればそれを優先し、
+    未指定の場合は CUDA → MPS (Apple Silicon) → CPU の順で利用可能なものを選びます。
+
+    Returns:
+        str: yomitoku に渡すデバイス名
+    """
+    env_device = os.environ.get("YOMITOKU_DEVICE")
+    if env_device:
+        return env_device
+    if torch.cuda.is_available():
+        return "cuda"
+    if torch.backends.mps.is_available():
+        return "mps"
+    return "cpu"
+
+
+# モジュール読み込み時にDocumentAnalyzerを1度だけ初期化
+DEVICE = select_device()
+logger.info("推論デバイス: %s", DEVICE)
+
+# device 引数は text_detector / text_recognizer / layout_parser / table_structure_recognizer すべてに伝播する
+analyzer = DocumentAnalyzer(device=DEVICE, visualize=False)
 logger.info("DocumentAnalyzer の初期化が完了しました。")
 
 
@@ -88,7 +84,7 @@ app = FastAPI(
         "- 画像/PDF のアップロードと OCR・レイアウト解析 (`POST /analyze`)\n"
         "- 稼働確認用のヘルスチェック (`GET /health`)\n\n"
         "Swagger UI では各エンドポイントの入力/出力例やエラー応答を確認できます。\n\n"
-        "**注意**: 本サーバーは CUDA (GPU) 環境が必須です。"
+        "推論デバイスは CUDA → MPS (Apple Silicon) → CPU の順で自動選択されます（環境変数 `YOMITOKU_DEVICE` で上書き可能）。"
     ),
     version="0.1.0",
     license_info={
@@ -358,7 +354,7 @@ AnalyzeResponse = Annotated[
         "| `horizontal` | 横書き判定された段落テキストのみを抽出して返します |\n\n"
         "## 注意事項\n"
         "- リクエストの `Content-Type` は `multipart/form-data` を使用してください。\n"
-        "- 本サーバーは CUDA (GPU) 環境が必須です。\n"
+        "- GPU (CUDA / MPS) が無い環境では CPU で動作するため処理が遅くなります。\n"
         "- 処理時間はファイルサイズやページ数に比例して増加します。"
     ),
     tags=["解析"],
